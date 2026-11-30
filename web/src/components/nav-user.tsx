@@ -64,7 +64,7 @@ export function NavUser({ user }: { user: AuthUser }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => void signOut()}>
+              <DropdownMenuItem onSelect={() => void signOut()}>
                 <LogOutIcon />
                 Sign out
               </DropdownMenuItem>

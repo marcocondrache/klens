@@ -3,7 +3,7 @@ import { ListXIcon, PlusIcon, SendIcon, TrashIcon, TriangleAlertIcon } from "luc
 import { getRouteApi } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
-import { createDialogHandle } from "@/components/ui/dialog";
+import { createDialogController } from "@/components/ui/dialog";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActionsMenu, useOpenDialog } from "@/components/actions-menu";
@@ -93,7 +93,7 @@ export function TopicPage() {
     topicName,
     tab === "groups",
   );
-  const [configEditor] = useState(() => createDialogHandle<ConfigEntry>());
+  const [configEditor] = useState(() => createDialogController<ConfigEntry>());
   const dialogs = useOpenDialog<"partitions" | "records" | "delete">();
 
   const lookup = catalogLookupMessage({
@@ -164,13 +164,13 @@ export function TopicPage() {
               {canAddPartitions || canDeleteRecords || canDeleteTopic ? (
                 <ActionsMenu label="Topic actions">
                   {canAddPartitions ? (
-                    <DropdownMenuItem onClick={() => dialogs.show("partitions")}>
+                    <DropdownMenuItem onSelect={() => dialogs.show("partitions")}>
                       <PlusIcon />
                       Add partitions
                     </DropdownMenuItem>
                   ) : null}
                   {canDeleteRecords ? (
-                    <DropdownMenuItem onClick={() => dialogs.show("records")}>
+                    <DropdownMenuItem onSelect={() => dialogs.show("records")}>
                       <ListXIcon />
                       Delete records
                     </DropdownMenuItem>
@@ -180,7 +180,7 @@ export function TopicPage() {
                       {canAddPartitions || canDeleteRecords ? <DropdownMenuSeparator /> : null}
                       <DropdownMenuItem
                         variant="destructive"
-                        onClick={() => dialogs.show("delete")}
+                        onSelect={() => dialogs.show("delete")}
                       >
                         <TrashIcon />
                         Delete topic
@@ -225,7 +225,7 @@ export function TopicPage() {
       >
         <TabsList
           variant="line"
-          className="w-full shrink-0 justify-start gap-3 border-b [&>[data-slot=tabs-trigger]]:flex-none [&>[data-slot=tabs-trigger]]:after:bg-brand"
+          className="w-full shrink-0 justify-start gap-3 border-b [&>[data-slot=tabs-tab]]:flex-none [&>[data-slot=tabs-tab]]:after:bg-brand"
         >
           {canRecords ? <TabsTrigger value="data">Data</TabsTrigger> : null}
           <TabsTrigger value="partitions">
@@ -276,7 +276,9 @@ export function TopicPage() {
             <ConfigTable
               entries={configs}
               loading={configsPending}
-              onEdit={canAlterConfigs ? (entry) => configEditor.openWithPayload(entry) : undefined}
+              onEdit={
+                canAlterConfigs ? (entry) => configEditor.open({ payload: entry }) : undefined
+              }
             />
             {canAlterConfigs ? (
               <EditTopicConfigSheet cluster={cluster} topic={topicName} handle={configEditor} />

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, type DialogHandle } from "@/components/ui/dialog";
+import { Dialog, type DialogController } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
@@ -42,17 +42,17 @@ export function SetPasswordSheet({
   handle,
 }: {
   cluster: string;
-  handle: DialogHandle<ScramUser>;
+  handle: DialogController<ScramUser>;
 }) {
   return (
-    <Dialog handle={handle}>
-      {({ payload }) => (
-        <FormSheetContent>
-          {payload ? (
+    <Dialog controller={handle}>
+      <FormSheetContent<ScramUser>>
+        {({ payload }) =>
+          payload ? (
             <CredentialForm cluster={cluster} user={payload} onSaved={() => handle.close()} />
-          ) : null}
-        </FormSheetContent>
-      )}
+          ) : null
+        }
+      </FormSheetContent>
     </Dialog>
   );
 }

@@ -1,19 +1,18 @@
 import { useMemo } from "react";
-import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { SelectTrigger as SelectTriggerPrimitive } from "@ui-sdk/react/select";
 import { ChevronsUpDownIcon, SearchIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
-  Combobox,
-  ComboboxCollection,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxGroup,
-  ComboboxItem,
-  ComboboxLabel,
-  ComboboxList,
-} from "@/components/ui/combobox";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+  Select,
+  SelectContent,
+  SelectEmpty,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectInput,
+  SelectItem,
+  SelectList,
+} from "@/components/ui/select";
 import { useSubjectRows } from "@/lib/api/catalog";
 import type { SubjectRow } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -23,6 +22,10 @@ type SchemaOption = { id: number | null; label: string; detail: string | null };
 type SchemaGroup = { value: string; label: string | null; items: SchemaOption[] };
 
 const RAW: SchemaOption = { id: null, label: "Raw", detail: null };
+
+function optionValue(option: SchemaOption): string {
+  return option.id == null ? "raw" : String(option.id);
+}
 
 function subjectOption(row: SubjectRow): SchemaOption {
   return { id: row.id, label: row.subject, detail: `${row.type} · v${row.latestVersion}` };
@@ -72,18 +75,17 @@ export function SchemaPicker({
     });
   }
 
+  const selectedValue = selected ? optionValue(selected) : raw ? optionValue(RAW) : null;
+
   return (
-    <Combobox
-      items={groups}
-      autoHighlight
-      value={selected ?? (raw ? RAW : null)}
-      onValueChange={(option) => {
+    <Select
+      value={selectedValue}
+      onValueChange={(next) => {
+        const option = [RAW, ...all].find((candidate) => optionValue(candidate) === next);
         if (option) onChange(option.id);
       }}
-      isItemEqualToValue={(item, current) => item.id === current.id}
-      itemToStringLabel={(option) => option.label}
     >
-      <ComboboxPrimitive.Trigger
+      <SelectTriggerPrimitive
         render={
           <Button
             variant="outline"
@@ -99,51 +101,49 @@ export function SchemaPicker({
           <span className="shrink-0 text-muted-foreground">{selected.detail}</span>
         ) : null}
         <ChevronsUpDownIcon className="shrink-0 text-muted-foreground" />
-      </ComboboxPrimitive.Trigger>
-      <ComboboxContent className="w-80 p-1">
-        <div className="p-1 pb-0">
-          <InputGroup className="h-8 border-input/30 bg-input/30 shadow-none">
-            <ComboboxPrimitive.Input
-              className="w-full text-sm outline-hidden"
-              placeholder="Search subjects…"
-            />
-            <InputGroupAddon className="pl-2">
-              <SearchIcon className="size-4 shrink-0 opacity-50" />
-            </InputGroupAddon>
-          </InputGroup>
+      </SelectTriggerPrimitive>
+      <SelectContent
+        alignItemWithTrigger={false}
+        align="start"
+        className="flex w-80 flex-col overflow-hidden"
+      >
+        <div className="relative p-1 pb-0">
+          <SelectInput
+            aria-label="Search subjects"
+            placeholder="Search subjects…"
+            className="pr-8"
+          />
+          <SearchIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 opacity-50" />
         </div>
-        <ComboboxEmpty>No matching subjects.</ComboboxEmpty>
-        <ComboboxList className="p-0">
-          {(group: SchemaGroup) => (
-            <ComboboxGroup key={group.value} items={group.items} className="p-1">
+        <SelectEmpty>No matching subjects.</SelectEmpty>
+        <SelectList>
+          {groups.map((group) => (
+            <SelectGroup key={group.value} className="p-1">
               {group.label ? (
-                <ComboboxLabel className="font-medium">{group.label}</ComboboxLabel>
+                <SelectGroupLabel className="font-medium">{group.label}</SelectGroupLabel>
               ) : null}
-              <ComboboxCollection>
-                {(option: SchemaOption) => (
-                  <ComboboxItem
-                    key={`${option.label}:${option.id}`}
-                    value={option}
-                    className="min-w-0 rounded-sm px-2 py-1.5 pr-8"
+              {group.items.map((option) => (
+                <SelectItem
+                  key={optionValue(option)}
+                  value={optionValue(option)}
+                  label={option.label}
+                  className="min-w-0 rounded-sm px-2 py-1.5 pr-8"
+                >
+                  <span
+                    className={cn("min-w-0 flex-1 truncate", option.id != null && "font-mono")}
+                    title={option.id != null ? option.label : undefined}
                   >
-                    <span
-                      className={cn("min-w-0 flex-1 truncate", option.id != null && "font-mono")}
-                      title={option.id != null ? option.label : undefined}
-                    >
-                      {option.label}
-                    </span>
-                    {option.detail ? (
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {option.detail}
-                      </span>
-                    ) : null}
-                  </ComboboxItem>
-                )}
-              </ComboboxCollection>
-            </ComboboxGroup>
-          )}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
+                    {option.label}
+                  </span>
+                  {option.detail ? (
+                    <span className="shrink-0 text-xs text-muted-foreground">{option.detail}</span>
+                  ) : null}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+        </SelectList>
+      </SelectContent>
+    </Select>
   );
 }

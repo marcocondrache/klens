@@ -1,6 +1,6 @@
 # AGENTS.md
 
-klens is a Kafka web UI. The backend is a Rust crate in `src/` (axum, krafka) and the frontend is a React app in `web/` (TanStack Router and Query, shadcn).
+klens is a Kafka web UI. The backend is a Rust crate in `src/` (axum, krafka) and the frontend is a React app in `web/` (TanStack Router and Query, ui-sdk).
 
 ## Conventions
 

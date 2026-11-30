@@ -1,5 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Autocomplete } from "@base-ui/react/autocomplete";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/react/command";
 import {
   FileJsonIcon,
   HardDriveIcon,
@@ -135,19 +143,11 @@ export function CommandPalette({
         <DialogDescription className="sr-only">
           Jump to a topic, consumer group, broker, schema or section
         </DialogDescription>
-        <Autocomplete.Root
-          open
-          inline
-          mode="none"
-          items={groups}
-          value={term}
-          onValueChange={setTerm}
-          autoHighlight="always"
-          keepHighlight
-        >
+        <Command query={term} onQueryChange={setTerm} filter={false} autoHighlight>
           <div className="p-1 pb-0">
             <InputGroup className="h-8 border-input/30 bg-input/30 shadow-none">
-              <Autocomplete.Input
+              <CommandInput
+                aria-label="Search klens"
                 className="w-full text-sm outline-hidden"
                 placeholder="Search topics, groups, brokers and schemas…"
               />
@@ -156,51 +156,50 @@ export function CommandPalette({
               </InputGroupAddon>
             </InputGroup>
           </div>
-          <Autocomplete.Empty className="py-6 text-center text-sm empty:hidden">
+          <CommandEmpty className="py-6 text-center text-sm empty:hidden">
             {isError
               ? apiErrorMessage(error, "Search failed.")
               : searching
                 ? `No matches in ${cluster}.`
                 : null}
-          </Autocomplete.Empty>
-          <Autocomplete.List className="no-scrollbar max-h-[min(24rem,50vh)] scroll-py-1 overflow-x-hidden overflow-y-auto outline-none">
-            {(group: PaletteGroup) => (
-              <Autocomplete.Group key={group.value} items={group.items} className="p-1">
-                <Autocomplete.GroupLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+          </CommandEmpty>
+          <CommandList className="no-scrollbar max-h-[min(24rem,50vh)] scroll-py-1 overflow-x-hidden overflow-y-auto outline-none">
+            {groups.map((group) => (
+              <CommandGroup key={group.value} className="p-1">
+                <CommandGroupLabel className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
                   {group.value}
-                </Autocomplete.GroupLabel>
-                <Autocomplete.Collection>
-                  {(item: PaletteItem) => (
-                    <Autocomplete.Item
-                      key={item.id}
-                      value={item}
-                      onClick={() => run(item)}
-                      className="group/item flex min-w-0 cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-muted"
+                </CommandGroupLabel>
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.id}
+                    value={item.id}
+                    label={item.label}
+                    onSelect={() => run(item)}
+                    className="group/item flex min-w-0 cursor-default items-center gap-2 rounded-lg px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-muted"
+                  >
+                    <item.icon className="size-4 shrink-0 text-muted-foreground" />
+                    <span
+                      className={cn("min-w-0 flex-1 truncate", item.mono && "font-mono")}
+                      title={item.mono ? item.label : undefined}
                     >
-                      <item.icon className="size-4 shrink-0 text-muted-foreground" />
+                      {item.label}
+                    </span>
+                    {item.detail != null ? (
                       <span
-                        className={cn("min-w-0 flex-1 truncate", item.mono && "font-mono")}
-                        title={item.mono ? item.label : undefined}
+                        className={cn(
+                          "flex shrink-0 items-center text-xs text-muted-foreground group-data-highlighted/item:text-foreground",
+                          item.detailMono && "font-mono",
+                        )}
                       >
-                        {item.label}
+                        {item.detail}
                       </span>
-                      {item.detail != null ? (
-                        <span
-                          className={cn(
-                            "flex shrink-0 items-center text-xs text-muted-foreground group-data-highlighted/item:text-foreground",
-                            item.detailMono && "font-mono",
-                          )}
-                        >
-                          {item.detail}
-                        </span>
-                      ) : null}
-                    </Autocomplete.Item>
-                  )}
-                </Autocomplete.Collection>
-              </Autocomplete.Group>
-            )}
-          </Autocomplete.List>
-        </Autocomplete.Root>
+                    ) : null}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
       </DialogContent>
     </Dialog>
   );

@@ -131,6 +131,7 @@ function OptionItems<TData>({
   return field.options.map((option) => (
     <DropdownMenuCheckboxItem
       key={option.value}
+      value={option.value}
       checked={selected.includes(option.value)}
       onCheckedChange={(checked) => toggle(option.value, checked)}
     >
@@ -169,7 +170,7 @@ function FilterChip<TData>({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-auto">
           {[false, true].map((negate) => (
-            <DropdownMenuItem key={String(negate)} onClick={() => setNegate(negate)}>
+            <DropdownMenuItem key={String(negate)} onSelect={() => setNegate(negate)}>
               {operatorLabel(rule, negate)}
             </DropdownMenuItem>
           ))}

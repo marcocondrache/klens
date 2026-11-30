@@ -15,7 +15,7 @@ function appVersion() {
   }
 }
 
-const readonlyPatterns = ["src/api/types.gen.ts", "src/routeTree.gen.ts", "src/components/ui"];
+const readonlyPatterns = ["src/api/types.gen.ts", "src/routeTree.gen.ts"];
 
 export default defineConfig({
   fmt: {
@@ -24,7 +24,6 @@ export default defineConfig({
   lint: {
     ignorePatterns: readonlyPatterns,
     plugins: ["react", "typescript", "oxc"],
-    jsPlugins: ["@shadcn/lint"],
     rules: {
       "typescript/no-explicit-any": "error",
       "typescript/no-non-null-assertion": "error",

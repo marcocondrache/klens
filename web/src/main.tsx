@@ -5,7 +5,6 @@ import { ThemeProvider } from "next-themes";
 import { RouterProvider } from "@tanstack/react-router";
 import { LucideProvider } from "lucide-react";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { queryClient } from "@/lib/query-client";
 import { router } from "@/router";
 import "./styles/global.css";
@@ -18,12 +17,10 @@ createRoot(root).render(
   <StrictMode>
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider delay={250}>
-          {/* Icons render from 12px to 16px, and a stroke that scales with them looks faint at 12px. */}
-          <LucideProvider strokeWidth={1.25} nonScalingStroke>
-            <RouterProvider router={router} />
-          </LucideProvider>
-        </TooltipProvider>
+        {/* Icons render from 12px to 16px, and a stroke that scales with them looks faint at 12px. */}
+        <LucideProvider strokeWidth={1.25} nonScalingStroke>
+          <RouterProvider router={router} />
+        </LucideProvider>
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,

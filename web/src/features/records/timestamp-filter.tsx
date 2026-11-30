@@ -110,7 +110,7 @@ export function useTimestampFilter(): { range: TimestampRange; filter: CustomFil
           {PRESETS.map((preset) => (
             <DropdownMenuItem
               key={preset.label}
-              onClick={() => {
+              onSelect={() => {
                 setState({
                   from: toDatetimeLocalValue(new Date(Date.now() - preset.ms)),
                   to: "",
@@ -123,7 +123,7 @@ export function useTimestampFilter(): { range: TimestampRange; filter: CustomFil
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => setEditing(true)}>Custom range…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setEditing(true)}>Custom range…</DropdownMenuItem>
         </>
       ),
       chip: from || to || editing ? chip : null,

@@ -56,7 +56,7 @@ export function RecordJump({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        initialFocus={knownPartition ? offsetRef : true}
+        initialFocus={knownPartition ? () => offsetRef.current : "auto"}
         className="w-64 p-3"
       >
         <form className="grid gap-3" onSubmit={submit}>

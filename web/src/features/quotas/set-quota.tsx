@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, type DialogHandle } from "@/components/ui/dialog";
+import { Dialog, type DialogController } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -107,17 +107,17 @@ export function EditQuotaSheet({
   handle,
 }: {
   cluster: string;
-  handle: DialogHandle<ClientQuota>;
+  handle: DialogController<ClientQuota>;
 }) {
   return (
-    <Dialog handle={handle}>
-      {({ payload }) => (
-        <FormSheetContent>
-          {payload ? (
+    <Dialog controller={handle}>
+      <FormSheetContent<ClientQuota>>
+        {({ payload }) =>
+          payload ? (
             <QuotaForm cluster={cluster} quota={payload} onSaved={() => handle.close()} />
-          ) : null}
-        </FormSheetContent>
-      )}
+          ) : null
+        }
+      </FormSheetContent>
     </Dialog>
   );
 }
@@ -296,17 +296,17 @@ export function RemoveQuotaDialog({
   handle,
 }: {
   cluster: string;
-  handle: DialogHandle<ClientQuota>;
+  handle: DialogController<ClientQuota>;
 }) {
   return (
-    <Dialog handle={handle}>
-      {({ payload }) => (
-        <FormDialogContent>
-          {payload ? (
+    <Dialog controller={handle}>
+      <FormDialogContent<ClientQuota>>
+        {({ payload }) =>
+          payload ? (
             <RemoveQuotaForm cluster={cluster} quota={payload} onRemoved={() => handle.close()} />
-          ) : null}
-        </FormDialogContent>
-      )}
+          ) : null
+        }
+      </FormDialogContent>
     </Dialog>
   );
 }

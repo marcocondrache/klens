@@ -1,4 +1,4 @@
-import { useRef, type ComponentProps, type FormEvent, type ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { CircleAlertIcon } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -10,6 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  type ContentProps,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -72,25 +73,13 @@ function FormError({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * React's `autoFocus` runs before Base UI records what had focus, so focus would not return there
- * on close. Forms mark the field with `data-autofocus` instead.
- */
-function autofocusField(popup: HTMLElement | null) {
-  return popup?.querySelector<HTMLElement>("[data-autofocus]") ?? true;
-}
-
-export function FormSheetContent({
+export function FormSheetContent<Payload = unknown>({
   wide = false,
   className,
   ...props
-}: ComponentProps<typeof SheetContent> & { wide?: boolean }) {
-  const popup = useRef<HTMLDivElement>(null);
-
+}: ContentProps<Payload> & { wide?: boolean }) {
   return (
-    <SheetContent
-      ref={popup}
-      initialFocus={() => autofocusField(popup.current)}
+    <SheetContent<Payload>
       side="right"
       className={cn(
         "w-full gap-0 data-[side=right]:w-full",
@@ -102,17 +91,11 @@ export function FormSheetContent({
   );
 }
 
-export function FormDialogContent({ className, ...props }: ComponentProps<typeof DialogContent>) {
-  const popup = useRef<HTMLDivElement>(null);
-
-  return (
-    <DialogContent
-      ref={popup}
-      initialFocus={() => autofocusField(popup.current)}
-      className={cn("sm:max-w-md", className)}
-      {...props}
-    />
-  );
+export function FormDialogContent<Payload = unknown>({
+  className,
+  ...props
+}: ContentProps<Payload>) {
+  return <DialogContent<Payload> className={cn("sm:max-w-md", className)} {...props} />;
 }
 
 export function SheetForm({
