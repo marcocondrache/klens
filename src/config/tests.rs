@@ -1,0 +1,249 @@
+use super::*;
+use crate::testing::{temp_file, yaml, yaml_err};
+
+#[test]
+fn every_key_has_a_default() {
+    let config: Config = yaml("{}");
+
+    assert_eq!(config.bind(), "127.0.0.1:8080".parse().unwrap());
+    assert_eq!(
+        config
+            .allowed_hosts
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>(),
+        ["localhost", "127.0.0.1", "[::1]"]
+    );
+    assert_eq!(config.log_level, LogLevel::Info);
+    assert!(config.clusters.is_empty());
+    assert!(config.auth.is_none());
+    assert!(config.mcp.is_none());
+    assert_eq!(config.tuning, Tuning::default());
+}
+
+#[test]
+fn the_example_config_loads() {
+    let example: Config = yaml(include_str!("../../config/clusters.example.yaml"));
+
+    assert_eq!(example.clusters.keys().collect::<Vec<_>>(), ["local"]);
+}
+
+#[test]
+fn clusters_keep_file_order() {
+    let config: Config = yaml(
+        "
+            bind: 127.0.0.1:3000
+            log_level: debug
+            clusters:
+              zeta: {bootstrap_servers: [zeta:9092]}
+              alpha: {bootstrap_servers: [alpha:9092]}
+            ",
+    );
+
+    assert_eq!(config.bind(), "127.0.0.1:3000".parse().unwrap());
+    assert_eq!(config.log_level, LogLevel::Debug);
+    assert_eq!(
+        config.clusters.keys().collect::<Vec<_>>(),
+        ["zeta", "alpha"]
+    );
+}
+
+#[test]
+fn cluster_names_keep_their_case() {
+    let config: Config = yaml("clusters:\n  Prod-EU: {bootstrap_servers: [a:9092]}");
+
+    assert_eq!(config.clusters.keys().collect::<Vec<_>>(), ["Prod-EU"]);
+}
+
+#[test]
+fn rejects_what_it_cannot_read_where_it_is() {
+    for (source, expected) in [
+        ("bogus: true", "unknown field `bogus`, expected one of"),
+        (
+            "log_level: verbose",
+            "enum LogLevel does not have variant constructor verbose for key `log_level`",
+        ),
+        (
+            "bind: nowhere",
+            "invalid socket address syntax for key `bind`",
+        ),
+        (
+            "allowed_hosts: []",
+            "must name at least one host for key `allowed_hosts`",
+        ),
+        (
+            "allowed_hosts: [localhost, 'https://klens.example.com']",
+            "'https://klens.example.com' must be a host and an optional port, \
+                 with no scheme, path or user for key `allowed_hosts[1]`",
+        ),
+        (
+            "clusters:\n  a: {bootstrap_servers: [a:9092]}\n  a: {bootstrap_servers: [b:9092]}",
+            "String(\"a\"): duplicated key in mapping",
+        ),
+    ] {
+        let error = yaml_err::<Config>(source);
+        assert!(error.starts_with(expected), "{source}: {error}");
+    }
+}
+
+#[test]
+fn load_names_the_file_it_could_not_use() {
+    let missing = Config::load("/nonexistent/klens.yaml").unwrap_err();
+    assert_eq!(
+        missing.to_string(),
+        "failed to read /nonexistent/klens.yaml"
+    );
+
+    let file = temp_file("bogus: true");
+    let invalid = Config::load(file.path()).unwrap_err();
+    assert_eq!(
+        invalid.to_string(),
+        format!("invalid config {}", file.path().display())
+    );
+    assert!(
+        format!("{invalid:#}").contains("unknown field `bogus`, expected one of"),
+        "{invalid:#}"
+    );
+}
+
+#[test]
+fn writable_clusters_without_auth_are_named_in_file_order() {
+    let clusters = "
+            clusters:
+              zeta: {bootstrap_servers: [zeta:9092], writable: true}
+              beta: {bootstrap_servers: [beta:9092]}
+              alpha: {bootstrap_servers: [alpha:9092], writable: true}
+            ";
+    let open: Config = yaml(clusters);
+    let guarded: Config = yaml(&format!(
+        "{clusters}
+            auth:
+              oidc:
+                issuer: https://idp.example.com
+                client_id: klens
+                client_secret: {{value: oidc-secret}}
+                redirect_uri: https://klens.example.com/api/auth/callback
+            "
+    ));
+
+    assert_eq!(open.writable_without_auth(), ["zeta", "alpha"]);
+    assert!(guarded.writable_without_auth().is_empty());
+}
+
+const AUTH: &str = "
+            auth:
+              oidc:
+                issuer: https://idp.example.com
+                client_id: klens
+                client_secret: {value: oidc-secret}
+                redirect_uri: https://klens.example.com/api/auth/callback
+            ";
+
+const SECRET: &str = "secret: {value: gateway-secret-of-at-least-32-bytes}";
+const MCP_BIND: &str = "bind: 0.0.0.0:8090";
+
+#[test]
+fn with_auth_an_unset_bind_listens_on_every_interface() {
+    let config: Config = yaml(AUTH);
+
+    assert_eq!(config.bind(), "0.0.0.0:8080".parse().unwrap());
+}
+
+#[test]
+fn mcp_with_auth_loads_without_a_secret() {
+    let config = yaml::<Config>(&format!("{AUTH}\n            mcp: {{{MCP_BIND}}}"));
+
+    assert!(config.check().is_ok());
+}
+
+#[test]
+fn mcp_warns_of_each_way_a_write_reaches_too_far() {
+    const OPEN: &str = "mcp.secret is unset and mcp.privileges names a write, so anyone \
+                            who reaches mcp.bind can change a writable cluster";
+    const PRIVATE: &str = "mcp.privileges names records or schema_text beside a write, so \
+                               text an agent reads from Kafka could steer it to copy private \
+                               data out through that write";
+    let with_auth = |mcp: &str| {
+        yaml::<Config>(&format!(
+            "{AUTH}\n            mcp: {{{MCP_BIND}, {SECRET}, {mcp}}}"
+        ))
+    };
+    let without_auth = |mcp: &str| yaml::<Config>(&format!("mcp: {{{MCP_BIND}, {mcp}}}"));
+
+    for (config, expected) in [
+        (yaml::<Config>("{}"), vec![]),
+        (without_auth(""), vec![]),
+        (with_auth("privileges: [records]"), vec![]),
+        (with_auth("privileges: [acls, produce]"), vec![]),
+        (
+            with_auth("privileges: [schema_text, register_schemas]"),
+            vec![PRIVATE],
+        ),
+        (without_auth("privileges: [create_topics]"), vec![OPEN]),
+        (
+            without_auth("privileges: [records, produce]"),
+            vec![OPEN, PRIVATE],
+        ),
+        (without_auth(SECRET), vec![]),
+        (
+            without_auth(&format!("privileges: [create_topics], {SECRET}")),
+            vec![],
+        ),
+    ] {
+        assert_eq!(config.mcp_warnings(), expected, "{:?}", config.mcp);
+    }
+}
+
+#[test]
+fn mcp_bind_must_differ_from_bind() {
+    let config = |bind: &str| yaml::<Config>(&format!("mcp: {{bind: '{bind}'}}"));
+
+    assert_eq!(
+        config("127.0.0.1:8080").check().unwrap_err().to_string(),
+        "mcp.bind is 127.0.0.1:8080, the address of bind, so give MCP a port of its own"
+    );
+    assert!(config("127.0.0.1:8090").check().is_ok());
+}
+
+#[test]
+fn mcp_clusters_must_be_configured_clusters() {
+    let config = |mcp: &str| {
+        yaml::<Config>(&format!(
+            "
+                clusters:
+                  dev: {{bootstrap_servers: [dev:9092]}}
+                  prod: {{bootstrap_servers: [prod:9092]}}
+                mcp: {{{MCP_BIND}, clusters: {mcp}}}
+                "
+        ))
+    };
+
+    assert!(config("[dev, prod]").check().is_ok());
+    assert!(config("[]").check().is_ok());
+    assert_eq!(
+        config("[dev, staging]").check().unwrap_err().to_string(),
+        "mcp.clusters names 'staging', which is not a configured cluster"
+    );
+}
+
+#[test]
+fn load_checks_the_rules_that_span_blocks() {
+    let file = temp_file(&format!("mcp: {{{MCP_BIND}, clusters: [ghost]}}"));
+
+    let invalid = Config::load(file.path()).unwrap_err();
+
+    assert_eq!(
+        format!("{invalid:#}"),
+        format!(
+            "invalid config {}: mcp.clusters names 'ghost', which is not a configured cluster",
+            file.path().display()
+        )
+    );
+}
+
+#[test]
+fn load_reads_the_file() {
+    let file = temp_file("log_level: warn");
+
+    assert_eq!(Config::load(file.path()).unwrap().log_level, LogLevel::Warn);
+}

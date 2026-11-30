@@ -1,0 +1,332 @@
+use super::*;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use crate::kafka::store::{ConfigTable, LaneHealth};
+use crate::testing::{IDLE, Rig, partition, topic, topology, until};
+
+struct Scripted {
+    polls: AtomicUsize,
+    script: Mutex<Vec<Result<Topology, String>>>,
+    publishes: AtomicUsize,
+}
+
+impl Scripted {
+    fn new(script: Vec<Result<Topology, String>>) -> Arc<Self> {
+        Arc::new(Self {
+            polls: AtomicUsize::new(0),
+            script: Mutex::new(script),
+            publishes: AtomicUsize::new(0),
+        })
+    }
+
+    fn polls(&self) -> usize {
+        self.polls.load(Ordering::SeqCst)
+    }
+
+    fn publishes(&self) -> usize {
+        self.publishes.load(Ordering::SeqCst)
+    }
+}
+
+#[async_trait]
+impl LaneSource for Arc<Scripted> {
+    type Upstream = ();
+    type Table = Topology;
+    type Delta = ();
+
+    fn name(&self) -> &'static str {
+        "scripted"
+    }
+
+    fn interval(&self) -> Duration {
+        IDLE
+    }
+
+    fn lane<'a>(&self, store: &'a ClusterStore) -> &'a Lane<Topology> {
+        &store.topology
+    }
+
+    async fn fetch(
+        &mut self,
+        _store: &ClusterStore,
+        (): &(),
+        _previous: Option<&Arc<Topology>>,
+    ) -> Result<Topology, KafkaError> {
+        let index = self.polls.fetch_add(1, Ordering::SeqCst);
+        let script = self.script.lock().expect("script");
+        match script
+            .get(index)
+            .or_else(|| script.last())
+            .expect("a scripted lane needs at least one step")
+        {
+            Ok(topology) => Ok(topology.clone()),
+            Err(message) => Err(KafkaError::Admin(message.clone())),
+        }
+    }
+
+    fn diff(&self, previous: Option<&Topology>, next: &Topology) -> Option<()> {
+        (previous != Some(next)).then_some(())
+    }
+
+    fn publish(
+        &mut self,
+        _store: &ClusterStore,
+        _previous: Option<&Arc<Topology>>,
+        _next: &Arc<Topology>,
+        (): (),
+    ) {
+        self.publishes.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+#[derive(Default)]
+struct Dependent {
+    fetched: Mutex<Vec<Topology>>,
+}
+
+impl Dependent {
+    fn polls(&self) -> usize {
+        self.fetched.lock().expect("fetched").len()
+    }
+
+    fn last_fetched(&self) -> Topology {
+        let fetched = self.fetched.lock().expect("fetched");
+        fetched.last().expect("a poll").clone()
+    }
+}
+
+#[async_trait]
+impl LaneSource for Arc<Dependent> {
+    type Upstream = Topology;
+    type Table = ConfigTable;
+    type Delta = ();
+
+    fn name(&self) -> &'static str {
+        "dependent"
+    }
+
+    fn interval(&self) -> Duration {
+        IDLE
+    }
+
+    fn lane<'a>(&self, store: &'a ClusterStore) -> &'a Lane<ConfigTable> {
+        &store.configs
+    }
+
+    async fn fetch(
+        &mut self,
+        _store: &ClusterStore,
+        topology: &Topology,
+        _previous: Option<&Arc<ConfigTable>>,
+    ) -> Result<ConfigTable, KafkaError> {
+        self.fetched.lock().expect("fetched").push(topology.clone());
+        Ok(ConfigTable::default())
+    }
+
+    fn stale(&self, fetched: &Topology, latest: &Topology) -> bool {
+        latest.gained_topics_since(fetched)
+    }
+
+    fn diff(&self, previous: Option<&ConfigTable>, next: &ConfigTable) -> Option<()> {
+        (previous != Some(next)).then_some(())
+    }
+
+    fn publish(
+        &mut self,
+        _store: &ClusterStore,
+        _previous: Option<&Arc<ConfigTable>>,
+        _next: &Arc<ConfigTable>,
+        (): (),
+    ) {
+    }
+}
+
+fn orders(partitions: usize) -> Topology {
+    topology(
+        vec![topic(
+            "orders",
+            (0..partitions as i32)
+                .map(|id| partition(id, vec![1], vec![1]))
+                .collect(),
+        )],
+        Vec::new(),
+    )
+}
+
+fn orders_and_payments() -> Topology {
+    topology(
+        vec![
+            topic("orders", vec![partition(0, vec![1], vec![1])]),
+            topic("payments", vec![partition(0, vec![1], vec![1])]),
+        ],
+        Vec::new(),
+    )
+}
+
+async fn scripted_polls(source: &Scripted, polls: usize) {
+    until(&format!("scripted poll {polls}"), || {
+        source.polls() >= polls
+    })
+    .await;
+}
+
+async fn dependent_polls(source: &Dependent, polls: usize) {
+    until(&format!("dependent poll {polls}"), || {
+        source.polls() >= polls
+    })
+    .await;
+}
+
+#[tokio::test]
+async fn a_no_change_poll_commits_nothing_and_publishes_nothing() {
+    let rig = Rig::local();
+    let mut source = Scripted::new(vec![Ok(orders(1))]);
+
+    rig.poll(&mut source).await;
+    rig.poll(&mut source).await;
+
+    assert_eq!(
+        rig.store.topology.version(),
+        1,
+        "an unchanged table must not bump the version"
+    );
+    assert_eq!(source.publishes(), 1);
+    assert!(rig.store.topology.health().checked_at.is_some());
+}
+
+#[tokio::test]
+async fn a_failed_poll_keeps_serving_the_last_table() {
+    let rig = Rig::local();
+    let mut source = Scripted::new(vec![Ok(orders(1)), Err("broker down".into())]);
+
+    rig.poll(&mut source).await;
+    rig.poll(&mut source).await;
+
+    assert_eq!(
+        rig.store.topology.load().unwrap().topics.len(),
+        1,
+        "a failure never clears the table"
+    );
+    assert_eq!(rig.store.topology.version(), 1);
+    assert_eq!(
+        rig.store.topology.health().last_error.as_deref(),
+        Some("kafka admin request failed: broker down")
+    );
+}
+
+#[tokio::test]
+async fn a_lane_that_never_succeeds_leaves_its_table_empty() {
+    let rig = Rig::local();
+    let mut source = Scripted::new(vec![Err("broker down".into())]);
+
+    rig.poll(&mut source).await;
+
+    assert!(
+        rig.store.topology.load().is_none(),
+        "an unavailable source is not an empty cluster"
+    );
+    assert!(!rig.store.ready());
+}
+
+#[tokio::test]
+async fn a_change_commits_and_publishes_once() {
+    let rig = Rig::local();
+    let mut source = Scripted::new(vec![Ok(orders(1)), Ok(orders(2))]);
+
+    rig.poll(&mut source).await;
+    rig.poll(&mut source).await;
+
+    assert_eq!(rig.store.topology.version(), 2);
+    assert_eq!(source.publishes(), 2);
+    assert_eq!(
+        rig.store.topology.load().unwrap().topics["orders"]
+            .partitions
+            .len(),
+        2
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_replaced_table_is_freed_while_the_lane_sleeps() {
+    let mut rig = Rig::local();
+    let source = Scripted::new(vec![Ok(orders(1)), Ok(orders(2))]);
+    rig.spawn(Arc::clone(&source));
+
+    scripted_polls(&source, 1).await;
+    let first = Arc::downgrade(&rig.store.topology.load().unwrap());
+    rig.store.topology.kick();
+    scripted_polls(&source, 2).await;
+    tokio::task::yield_now().await;
+
+    assert_eq!(rig.store.topology.version(), 2);
+    assert!(
+        first.upgrade().is_none(),
+        "the replaced table outlived its commit"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_lane_sleeps_for_its_interval_after_every_poll() {
+    let mut rig = Rig::local();
+    let source = Scripted::new(vec![Err("broker down".into()), Ok(orders(1))]);
+    rig.spawn(Arc::clone(&source));
+
+    for polls in 1..=2 {
+        scripted_polls(&source, polls).await;
+        tokio::time::advance(IDLE - Duration::from_secs(1)).await;
+        assert_eq!(source.polls(), polls, "poll {polls} cut its sleep short");
+        tokio::time::advance(Duration::from_secs(2)).await;
+    }
+    scripted_polls(&source, 3).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_dependent_lane_polls_nothing_until_its_upstream_commits() {
+    let mut rig = Rig::local();
+    let source = Arc::new(Dependent::default());
+    rig.spawn(Arc::clone(&source));
+
+    tokio::time::advance(Duration::from_secs(3_600)).await;
+    assert_eq!(source.polls(), 0);
+    assert_eq!(
+        rig.store.configs.health(),
+        LaneHealth::default(),
+        "a lane that never polled reports no check"
+    );
+
+    rig.store.topology.commit(Arc::new(orders(1)));
+    dependent_polls(&source, 1).await;
+    assert!(rig.store.configs.ready());
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_upstream_commit_that_leaves_the_lane_stale_wakes_it() {
+    let mut rig = Rig::local();
+    rig.store.topology.commit(Arc::new(orders(1)));
+    let source = Arc::new(Dependent::default());
+    rig.spawn(Arc::clone(&source));
+    dependent_polls(&source, 1).await;
+
+    rig.store.topology.commit(Arc::new(orders_and_payments()));
+    dependent_polls(&source, 2).await;
+
+    assert!(source.last_fetched().topics.contains_key("payments"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_upstream_commit_the_lane_does_not_need_waits_out_its_interval() {
+    let mut rig = Rig::local();
+    rig.store.topology.commit(Arc::new(orders(1)));
+    let source = Arc::new(Dependent::default());
+    rig.spawn(Arc::clone(&source));
+    dependent_polls(&source, 1).await;
+
+    rig.store.topology.commit(Arc::new(orders(2)));
+    tokio::time::advance(IDLE - Duration::from_secs(1)).await;
+    assert_eq!(source.polls(), 1);
+
+    tokio::time::advance(Duration::from_secs(2)).await;
+    dependent_polls(&source, 2).await;
+    assert_eq!(source.last_fetched().topics["orders"].partitions.len(), 2);
+}
