@@ -7,7 +7,7 @@ import { useTableSearch } from "@/components/data-table/use-table-search";
 import { LaneCaption } from "@/components/lane-caption";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
-import { createDialogHandle } from "@/components/ui/dialog";
+import { createDialogController } from "@/components/ui/dialog";
 import { useAccess } from "@/hooks/use-access";
 import { useAcls } from "@/lib/api/catalog";
 import type { Acl } from "@/lib/api/types";
@@ -41,11 +41,11 @@ export function AclsPage() {
   const status = data?.status;
   const canCreate = status === "ENABLED" && canChange(cluster, "CREATE_ACLS");
   const canDelete = status === "ENABLED" && canChange(cluster, "DELETE_ACLS");
-  const [deleter] = useState(() => createDialogHandle<Acl>());
+  const [deleter] = useState(() => createDialogController<Acl>());
   const columns = useMemo(
     () =>
       canDelete
-        ? [...aclColumns, aclDeleteColumn((acl) => deleter.openWithPayload(acl))]
+        ? [...aclColumns, aclDeleteColumn((acl) => deleter.open({ payload: acl }))]
         : aclColumns,
     [canDelete, deleter],
   );

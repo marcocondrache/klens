@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { Dialog, type DialogHandle } from "@/components/ui/dialog";
+import { Dialog, type DialogController } from "@/components/ui/dialog";
 import { Field, FieldTitle } from "@/components/ui/field";
 import { DialogForm, FormDialogContent } from "@/components/write-form";
 import { apiErrorMessage, clusterPathname, del, resourceId } from "@/lib/api/client";
@@ -16,21 +16,21 @@ export function DeleteCredentialDialog({
   handle,
 }: {
   cluster: string;
-  handle: DialogHandle<ScramUser>;
+  handle: DialogController<ScramUser>;
 }) {
   return (
-    <Dialog handle={handle}>
-      {({ payload }) => (
-        <FormDialogContent>
-          {payload ? (
+    <Dialog controller={handle}>
+      <FormDialogContent<ScramUser>>
+        {({ payload }) =>
+          payload ? (
             <DeleteCredentialForm
               cluster={cluster}
               user={payload}
               onDeleted={() => handle.close()}
             />
-          ) : null}
-        </FormDialogContent>
-      )}
+          ) : null
+        }
+      </FormDialogContent>
     </Dialog>
   );
 }

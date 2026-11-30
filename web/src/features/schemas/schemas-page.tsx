@@ -162,7 +162,7 @@ export function SchemasPage() {
       >
         <SheetContent
           ref={sheetRef}
-          initialFocus={sheetRef}
+          initialFocus="content"
           side="right"
           className={cn(
             "w-full gap-0 outline-none data-[side=right]:w-full",

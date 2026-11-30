@@ -349,7 +349,7 @@ function PayloadField({
           variant="outline"
           size="sm"
           spacing={0}
-          className="[&_[data-slot=toggle-group-item]]:h-6 [&_[data-slot=toggle-group-item]]:px-2 [&_[data-slot=toggle-group-item]]:text-xs"
+          className="[&_[data-slot=toggle]]:h-6 [&_[data-slot=toggle]]:px-2 [&_[data-slot=toggle]]:text-xs"
           aria-label={`${label} encoding`}
         >
           <ToggleGroupItem value="TEXT">Text</ToggleGroupItem>

@@ -59,7 +59,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
         <SidebarTrigger className="-ml-1 text-muted-foreground hover:text-foreground" />
         <Separator
           orientation="vertical"
-          className="mr-1.5 data-vertical:h-4 data-vertical:self-auto"
+          className="mr-1.5 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-auto"
         />
 
         <Breadcrumb className="min-w-0">

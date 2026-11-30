@@ -7,7 +7,7 @@ import { useTableSearch } from "@/components/data-table/use-table-search";
 import { LaneCaption } from "@/components/lane-caption";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
-import { createDialogHandle } from "@/components/ui/dialog";
+import { createDialogController } from "@/components/ui/dialog";
 import { useAccess } from "@/hooks/use-access";
 import { apiErrorMessage } from "@/lib/api/client";
 import { useScramUsers } from "@/lib/api/catalog";
@@ -41,16 +41,16 @@ export function UsersPage() {
   const status = data?.status;
   const canSet = status === "DESCRIBED" && canChange(cluster, "SET_SCRAM_CREDENTIALS");
   const canDelete = status === "DESCRIBED" && canChange(cluster, "DELETE_SCRAM_CREDENTIALS");
-  const [setter] = useState(() => createDialogHandle<ScramUser>());
-  const [deleter] = useState(() => createDialogHandle<ScramUser>());
+  const [setter] = useState(() => createDialogController<ScramUser>());
+  const [deleter] = useState(() => createDialogController<ScramUser>());
   const columns = useMemo(
     () =>
       canSet || canDelete
         ? [
             ...userColumns,
             userActionColumn({
-              onSetPassword: canSet ? (user) => setter.openWithPayload(user) : undefined,
-              onDelete: canDelete ? (user) => deleter.openWithPayload(user) : undefined,
+              onSetPassword: canSet ? (user) => setter.open({ payload: user }) : undefined,
+              onDelete: canDelete ? (user) => deleter.open({ payload: user }) : undefined,
             }),
           ]
         : userColumns,
@@ -106,7 +106,7 @@ export function UsersPage() {
               : "No user has a SCRAM credential."
         }
         defaultSort={{ id: "name", direction: "asc" }}
-        onRowClick={canSet ? (user) => setter.openWithPayload(user) : undefined}
+        onRowClick={canSet ? (user) => setter.open({ payload: user }) : undefined}
       />
       {canSet ? <SetPasswordSheet cluster={cluster} handle={setter} /> : null}
       {canDelete ? <DeleteCredentialDialog cluster={cluster} handle={deleter} /> : null}

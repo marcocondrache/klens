@@ -71,7 +71,7 @@ export function PayloadView({
               variant="outline"
               size="sm"
               spacing={0}
-              className="mr-1 [&_[data-slot=toggle-group-item]]:h-6 [&_[data-slot=toggle-group-item]]:px-2 [&_[data-slot=toggle-group-item]]:text-xs"
+              className="mr-1 [&_[data-slot=toggle]]:h-6 [&_[data-slot=toggle]]:px-2 [&_[data-slot=toggle]]:text-xs"
               aria-label={`${label} format`}
             >
               <ToggleGroupItem value="pretty">Pretty</ToggleGroupItem>

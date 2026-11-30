@@ -7,7 +7,7 @@ import { useTableSearch } from "@/components/data-table/use-table-search";
 import { LaneCaption } from "@/components/lane-caption";
 import { PageHeader } from "@/components/page-header";
 import { SearchField } from "@/components/search-field";
-import { createDialogHandle } from "@/components/ui/dialog";
+import { createDialogController } from "@/components/ui/dialog";
 import { useAccess } from "@/hooks/use-access";
 import { apiErrorMessage } from "@/lib/api/client";
 import { useQuotas } from "@/lib/api/catalog";
@@ -40,16 +40,16 @@ export function QuotasPage() {
   const lane = data?.sourceHealth;
   const status = data?.status;
   const canManage = status === "DESCRIBED" && canChange(cluster, "ALTER_QUOTAS");
-  const [editor] = useState(() => createDialogHandle<ClientQuota>());
-  const [remover] = useState(() => createDialogHandle<ClientQuota>());
+  const [editor] = useState(() => createDialogController<ClientQuota>());
+  const [remover] = useState(() => createDialogController<ClientQuota>());
   const columns = useMemo(
     () =>
       canManage
         ? [
             ...quotaColumns,
             quotaActionColumn({
-              onEdit: (quota) => editor.openWithPayload(quota),
-              onRemove: (quota) => remover.openWithPayload(quota),
+              onEdit: (quota) => editor.open({ payload: quota }),
+              onRemove: (quota) => remover.open({ payload: quota }),
             }),
           ]
         : quotaColumns,
@@ -105,7 +105,7 @@ export function QuotasPage() {
               : "No client quotas are set."
         }
         defaultSort={{ id: "entity", direction: "asc" }}
-        onRowClick={canManage ? (quota) => editor.openWithPayload(quota) : undefined}
+        onRowClick={canManage ? (quota) => editor.open({ payload: quota }) : undefined}
       />
       {canManage ? (
         <>

@@ -124,7 +124,7 @@ export function GroupPage() {
               {canDelete || canDeleteOffsets ? (
                 <ActionsMenu label="Group actions">
                   {canDeleteOffsets ? (
-                    <DropdownMenuItem onClick={() => dialogs.show("offsets")}>
+                    <DropdownMenuItem onSelect={() => dialogs.show("offsets")}>
                       <ListXIcon />
                       Delete offsets
                     </DropdownMenuItem>
@@ -134,7 +134,7 @@ export function GroupPage() {
                       {canDeleteOffsets ? <DropdownMenuSeparator /> : null}
                       <DropdownMenuItem
                         variant="destructive"
-                        onClick={() => dialogs.show("delete")}
+                        onSelect={() => dialogs.show("delete")}
                       >
                         <TrashIcon />
                         Delete group
@@ -193,7 +193,7 @@ export function GroupPage() {
       >
         <TabsList
           variant="line"
-          className="w-full shrink-0 justify-start gap-3 border-b [&>[data-slot=tabs-trigger]]:flex-none [&>[data-slot=tabs-trigger]]:after:bg-brand"
+          className="w-full shrink-0 justify-start gap-3 border-b [&>[data-slot=tabs-tab]]:flex-none [&>[data-slot=tabs-tab]]:after:bg-brand"
         >
           <TabsTrigger value="offsets">
             Offsets

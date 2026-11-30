@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, type DialogHandle } from "@/components/ui/dialog";
+import { Dialog, type DialogController } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,22 +18,22 @@ export function EditTopicConfigSheet({
 }: {
   cluster: string;
   topic: string;
-  handle: DialogHandle<ConfigEntry>;
+  handle: DialogController<ConfigEntry>;
 }) {
   return (
-    <Dialog handle={handle}>
-      {({ payload }) => (
-        <FormSheetContent>
-          {payload ? (
+    <Dialog controller={handle}>
+      <FormSheetContent<ConfigEntry>>
+        {({ payload }) =>
+          payload ? (
             <EditTopicConfigForm
               cluster={cluster}
               topic={topic}
               entry={payload}
               onEdited={() => handle.close()}
             />
-          ) : null}
-        </FormSheetContent>
-      )}
+          ) : null
+        }
+      </FormSheetContent>
     </Dialog>
   );
 }

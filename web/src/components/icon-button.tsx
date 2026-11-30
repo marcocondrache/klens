@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 
 export const REVEAL_ON_ROW =
-  "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100";
+  "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100";
 
 export function IconButton({
   label,
@@ -16,7 +16,8 @@ export function IconButton({
   className,
   children,
   ...props
-}: Omit<ComponentProps<typeof Button>, "variant" | "size"> & {
+}: Omit<ComponentProps<typeof Button>, "variant" | "size" | "children"> & {
+  children?: ReactNode;
   label: string;
   tooltip?: ReactNode;
   variant?: "ghost" | "outline";

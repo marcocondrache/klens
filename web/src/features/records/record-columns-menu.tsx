@@ -57,6 +57,7 @@ export function RecordColumnsMenu({
           {HIDEABLE.map((column) => (
             <DropdownMenuCheckboxItem
               key={column.id}
+              value={column.id}
               checked={value[column.id] !== false}
               onCheckedChange={(checked) => onChange({ ...value, [column.id]: checked })}
             >

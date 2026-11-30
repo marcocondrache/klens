@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { Dialog, type DialogHandle } from "@/components/ui/dialog";
+import { Dialog, type DialogController } from "@/components/ui/dialog";
 import { DialogForm, FormDialogContent } from "@/components/write-form";
 import { apiErrorMessage, clusterPathname, del } from "@/lib/api/client";
 import { keys } from "@/lib/api/keys";
@@ -12,17 +12,17 @@ export function DeleteAclDialog({
   handle,
 }: {
   cluster: string;
-  handle: DialogHandle<Acl>;
+  handle: DialogController<Acl>;
 }) {
   return (
-    <Dialog handle={handle}>
-      {({ payload }) => (
-        <FormDialogContent>
-          {payload ? (
+    <Dialog controller={handle}>
+      <FormDialogContent<Acl>>
+        {({ payload }) =>
+          payload ? (
             <DeleteAclForm cluster={cluster} acl={payload} onDeleted={() => handle.close()} />
-          ) : null}
-        </FormDialogContent>
-      )}
+          ) : null
+        }
+      </FormDialogContent>
     </Dialog>
   );
 }

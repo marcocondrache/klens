@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CrownIcon } from "lucide-react";
 import { getRouteApi } from "@tanstack/react-router";
 
-import { createDialogHandle } from "@/components/ui/dialog";
+import { createDialogController } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfigTable } from "@/components/config-table";
 import { CopyButton } from "@/components/copy-button";
@@ -50,7 +50,7 @@ export function BrokerPage() {
   const { can, canChange } = useAccess();
   const canConfigs = can(cluster, "BROKER_CONFIGS");
   const canAlter = canChange(cluster, "ALTER_BROKER_CONFIGS");
-  const [configEditor] = useState(() => createDialogHandle<ConfigEntry>());
+  const [configEditor] = useState(() => createDialogController<ConfigEntry>());
   const tab = requested === "config" && !canConfigs ? "log-dirs" : requested;
 
   const { data: broker, isPending } = useBroker(cluster, brokerId);
@@ -91,7 +91,7 @@ export function BrokerPage() {
       >
         <TabsList
           variant="line"
-          className="w-full shrink-0 justify-start gap-3 border-b [&>[data-slot=tabs-trigger]]:flex-none [&>[data-slot=tabs-trigger]]:after:bg-brand"
+          className="w-full shrink-0 justify-start gap-3 border-b [&>[data-slot=tabs-tab]]:flex-none [&>[data-slot=tabs-tab]]:after:bg-brand"
         >
           <TabsTrigger value="log-dirs">
             Log dirs
@@ -120,7 +120,7 @@ export function BrokerPage() {
             <ConfigTable
               entries={configs}
               loading={configsPending}
-              onEdit={canAlter ? (entry) => configEditor.openWithPayload(entry) : undefined}
+              onEdit={canAlter ? (entry) => configEditor.open({ payload: entry }) : undefined}
             />
             {canAlter ? (
               <EditBrokerConfigSheet cluster={cluster} broker={brokerId} handle={configEditor} />
