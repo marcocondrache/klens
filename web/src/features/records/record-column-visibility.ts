@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ColumnVisibilityState } from "@tanstack/react-table";
+import { createLocalStorage } from "@ui-sdk/core";
 
 // Whether a column earns its space depends on the topic's data, so the choice is kept per topic.
 function storageKey(cluster: string, topic: string) {
@@ -15,10 +16,10 @@ function isVisibilityState(value: unknown): value is ColumnVisibilityState {
   );
 }
 
-// Storage can be blocked or full. The choice then lasts only as long as the page.
+// Blocked or full storage drops the choice on reload, but it still applies to this page.
 function load(key: string): ColumnVisibilityState {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+    const parsed: unknown = JSON.parse(createLocalStorage(key).get() ?? "{}");
     return isVisibilityState(parsed) ? parsed : {};
   } catch {
     return {};
@@ -26,11 +27,7 @@ function load(key: string): ColumnVisibilityState {
 }
 
 function save(key: string, visibility: ColumnVisibilityState) {
-  try {
-    localStorage.setItem(key, JSON.stringify(visibility));
-  } catch {
-    // The choice still applies to this page, see load.
-  }
+  createLocalStorage(key).set(JSON.stringify(visibility));
 }
 
 export function useRecordColumnVisibility(cluster: string, topic: string) {

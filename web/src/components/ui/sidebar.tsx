@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createCookieStorage } from "@ui-sdk/core";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -21,11 +22,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PanelLeftIcon } from "lucide-react";
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state";
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
+
+const sidebarStorage = createCookieStorage("sidebar_state", { maxAge: 60 * 60 * 24 * 7 });
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -49,7 +50,7 @@ function useSidebar() {
 }
 
 function SidebarProvider({
-  defaultOpen = true,
+  defaultOpen,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -64,9 +65,7 @@ function SidebarProvider({
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
 
-  // This is the internal state of the sidebar.
-  // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen);
+  const [_open, _setOpen] = React.useState(() => defaultOpen ?? sidebarStorage.get() !== "false");
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
@@ -77,8 +76,7 @@ function SidebarProvider({
         _setOpen(openState);
       }
 
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      sidebarStorage.set(String(openState));
     },
     [setOpenProp, open],
   );
@@ -89,8 +87,6 @@ function SidebarProvider({
 
   useShortcut("mod+b", toggleSidebar, { description: "Toggle the sidebar" });
 
-  // We add a state so that we can do data-state="expanded" or "collapsed".
-  // This makes it easier to style the sidebar with Tailwind classes.
   const state = open ? "expanded" : "collapsed";
 
   const contextValue = React.useMemo<SidebarContextProps>(

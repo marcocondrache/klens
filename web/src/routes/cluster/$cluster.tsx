@@ -58,7 +58,7 @@ function AppLayout() {
   const topology = health?.topology;
 
   return (
-    <SidebarProvider defaultOpen={sidebarDefaultOpen()} className="h-svh">
+    <SidebarProvider className="h-svh">
       <AppSidebar variant="inset" />
       <SidebarInset className="min-h-0 min-w-0 overflow-hidden md:peer-data-[variant=inset]:rounded-lg md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:shadow-xs">
         <AppHeader onSearch={() => setPaletteOpen(true)} />
@@ -78,11 +78,6 @@ function AppLayout() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </SidebarProvider>
   );
-}
-
-/** Restores the state `SidebarProvider` persists in the `sidebar_state` cookie. */
-function sidebarDefaultOpen(): boolean {
-  return !document.cookie.split("; ").includes("sidebar_state=false");
 }
 
 function useRouteScope(): Scope {
