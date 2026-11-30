@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   Command,
   CommandEmpty,
@@ -133,9 +134,14 @@ export function CommandPalette({
     item.select();
   }
 
+  // The page's Mod+K pauses while this modal is open, so the dialog closes itself.
+  const content = useRef<HTMLDivElement>(null);
+  useShortcut("mod+k", () => changeOpen(false), { layer: content });
+
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent
+        ref={content}
         showCloseButton={false}
         className="top-1/3 translate-y-0 gap-0 overflow-hidden p-1 sm:max-w-xl"
       >
