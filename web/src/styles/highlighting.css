@@ -8,7 +8,7 @@
     --th-comment: var(--muted-foreground);
   }
 
-  .dark .json-block {
+  [data-color-scheme="dark"] .json-block {
     --th-property: oklch(0.78 0.09 255);
     --th-string: oklch(0.8 0.1 155);
     --th-number: oklch(0.8 0.12 60);

@@ -5,7 +5,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-color-scheme="dark"] *));
 
 @font-face {
   font-family: "Geist Mono Optical";
@@ -82,6 +82,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.5rem;
 
   --brand: oklch(0.68 0.19 45);
@@ -125,7 +126,8 @@
   --sidebar-ring: oklch(0.55 0.014 286);
 }
 
-.dark {
+[data-color-scheme="dark"] {
+  color-scheme: dark;
   --brand: oklch(0.74 0.17 52);
   --brand-text: oklch(0.74 0.17 52);
   --brand-foreground: oklch(0.18 0.02 45);
