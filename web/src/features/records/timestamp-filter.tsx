@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
 import { ChevronDownIcon, ClockIcon } from "lucide-react";
 
+import { DateInput } from "@/components/ui/date-input";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CHIP_SEGMENT, type CustomFilter } from "@/components/data-table/filter-bar";
 import { toDatetimeLocalValue } from "@/lib/format";
@@ -22,8 +22,11 @@ type State = TimestampRange & { preset: (typeof PRESETS)[number] | null };
 
 const EMPTY: State = { from: "", to: "", preset: null };
 
+// The inputs follow the day-month order and 24-hour clock the chip and record table show.
+const LOCALE = "en-GB";
+
 function formatBound(value: string) {
-  return new Date(value).toLocaleString("en-GB", {
+  return new Date(value).toLocaleString(LOCALE, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -74,24 +77,26 @@ export function useTimestampFilter(): { range: TimestampRange; filter: CustomFil
             <FieldLabel htmlFor={`${id}-from`} className="text-sm leading-none">
               From
             </FieldLabel>
-            <Input
+            <DateInput
               id={`${id}-from`}
-              type="datetime-local"
-              value={from}
+              granularity="minute"
+              locale={LOCALE}
+              value={from || null}
               max={to || undefined}
-              onChange={(event) => setBound("from", event.target.value)}
+              onValueChange={(next) => setBound("from", next ?? "")}
             />
           </Field>
           <Field className="gap-1.5">
             <FieldLabel htmlFor={`${id}-to`} className="text-sm leading-none">
               To
             </FieldLabel>
-            <Input
+            <DateInput
               id={`${id}-to`}
-              type="datetime-local"
-              value={to}
+              granularity="minute"
+              locale={LOCALE}
+              value={to || null}
               min={from || undefined}
-              onChange={(event) => setBound("to", event.target.value)}
+              onValueChange={(next) => setBound("to", next ?? "")}
             />
           </Field>
         </PopoverContent>

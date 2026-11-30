@@ -1,7 +1,16 @@
+import { formatNumber as formatLocaleNumber } from "@ui-sdk/core/number";
+
 import type { CleanupPolicy } from "@/lib/api/types";
 
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB", "PB"];
-const COUNT_UNITS = ["", "K", "M", "B", "T"];
+
+// Keeps one decimal below 100 and drops it above, like 1.2K, 12.3K and 123K.
+const COUNT_FORMAT: Intl.NumberFormatOptions = {
+  notation: "compact",
+  maximumFractionDigits: 1,
+  maximumSignificantDigits: 3,
+  roundingPriority: "lessPrecision",
+};
 
 export function formatEnumLabel(value: string) {
   return value
@@ -28,23 +37,13 @@ export function formatBytes(bytes: number, digits = 1) {
   return `${scaled.toFixed(exponent === 0 ? 0 : digits)} ${BYTE_UNITS[exponent]}`;
 }
 
-export function formatCount(count: number, digits = 1) {
-  if (Math.abs(count) < 1000) return String(count);
-
-  const exponent = Math.min(Math.floor(Math.log10(Math.abs(count)) / 3), COUNT_UNITS.length - 1);
-  const scaled = count / 1000 ** exponent;
-
-  return `${scaled.toFixed(scaled >= 100 ? 0 : digits)}${COUNT_UNITS[exponent]}`;
+export function formatCount(count: number) {
+  return formatLocaleNumber(count, "en-US", COUNT_FORMAT);
 }
 
-export function formatThroughput(value: number, digits = 1) {
-  if (value <= 0) return "0";
-  if (value < 10) return value.toFixed(digits);
-  if (value < 1000) return String(Math.round(value));
-  return formatCount(value, digits);
+export function formatThroughput(value: number) {
+  return value <= 0 ? "0" : formatCount(value);
 }
-
-const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
 
 const TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
@@ -56,7 +55,7 @@ const TIMESTAMP_FORMAT = new Intl.DateTimeFormat("en-GB", {
 });
 
 export function formatNumber(value: number) {
-  return NUMBER_FORMAT.format(value);
+  return formatLocaleNumber(value, "en-US");
 }
 
 const DURATION_UNITS: Array<[number, string]> = [

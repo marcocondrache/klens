@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { TriangleAlertIcon } from "lucide-react";
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { Navigate, Outlet, createFileRoute, useMatch } from "@tanstack/react-router";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -31,16 +31,17 @@ function AppLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const known = clusters?.includes(cluster);
 
-  useHotkey("Mod+K", () => setPaletteOpen((open) => !open));
-
-  useHotkey("/", () => {
+  function focusSearch() {
     const search = findSearchHotkeyTarget();
     if (search) {
       search.focus();
     } else {
       setPaletteOpen(true);
     }
-  });
+  }
+
+  useShortcut("mod+k", () => setPaletteOpen(true), { description: "Search" });
+  useShortcut("/", focusSearch, { description: "Search this page" });
 
   if (!isPending && clusters && clusters.length > 0 && !known) {
     return <Navigate to="/cluster/$cluster" params={{ cluster: clusters[0] }} replace />;
@@ -57,7 +58,7 @@ function AppLayout() {
   const topology = health?.topology;
 
   return (
-    <SidebarProvider defaultOpen={sidebarDefaultOpen()} className="h-svh">
+    <SidebarProvider className="h-svh">
       <AppSidebar variant="inset" />
       <SidebarInset className="min-h-0 min-w-0 overflow-hidden md:peer-data-[variant=inset]:rounded-lg md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:shadow-xs">
         <AppHeader onSearch={() => setPaletteOpen(true)} />
@@ -77,11 +78,6 @@ function AppLayout() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </SidebarProvider>
   );
-}
-
-/** Restores the state `SidebarProvider` persists in the `sidebar_state` cookie. */
-function sidebarDefaultOpen(): boolean {
-  return !document.cookie.split("; ").includes("sidebar_state=false");
 }
 
 function useRouteScope(): Scope {

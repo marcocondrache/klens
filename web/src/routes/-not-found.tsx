@@ -1,6 +1,6 @@
 import { CompassIcon } from "lucide-react";
-import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
+import { formatShortcut } from "@ui-sdk/react/shortcuts";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -21,7 +21,7 @@ export function NotFoundPage() {
         </EmptyMedia>
         <EmptyTitle>Page not found</EmptyTitle>
         <EmptyDescription>
-          Check the address, or search with {formatForDisplay("Mod+K")} or /.
+          Check the address, or search with {formatShortcut("mod+k")} or /.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

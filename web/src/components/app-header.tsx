@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { RefreshCwIcon, SearchIcon } from "lucide-react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { formatForDisplay } from "@tanstack/react-hotkeys";
+import { ariaKeyshortcuts, formatShortcut } from "@ui-sdk/react/shortcuts";
 import { cn } from "@/lib/utils";
 
 import {
@@ -101,12 +101,13 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
             variant="outline"
             size="sm"
             onClick={onSearch}
+            aria-keyshortcuts={ariaKeyshortcuts("mod+k")}
             className="mr-1 hidden w-60 justify-start gap-2 bg-subtle font-normal text-muted-foreground shadow-none hover:text-foreground sm:flex dark:bg-input/20"
           >
             <SearchIcon />
             <span>Search…</span>
             <Kbd className="ml-auto -mr-1 h-4.5 border bg-background px-1 text-[0.6875rem] dark:bg-transparent">
-              {formatForDisplay("Mod+K")}
+              {formatShortcut("mod+k")}
             </Kbd>
           </Button>
 
