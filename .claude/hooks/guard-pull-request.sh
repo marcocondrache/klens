@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# The pull-request skill holds the rules a script cannot check.
 set -euo pipefail
 
 input=$(cat)
