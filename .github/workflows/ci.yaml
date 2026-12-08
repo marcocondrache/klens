@@ -77,7 +77,7 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all --check
       - name: Install taplo
-        uses: taiki-e/install-action@5a039eecb73857e66b783b2f0d109d029b895372 # taplo
+        uses: taiki-e/install-action@24c12514b32d1b311f0acbbb3b7b26cc43772186 # taplo
       - name: Check Cargo manifest formatting
         run: taplo fmt --check
       - name: Check for typos
@@ -147,7 +147,7 @@ jobs:
           shared-key: tests
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install nextest
-        uses: taiki-e/install-action@d75f3433052800716ea4e9618494c31d16de4188 # nextest
+        uses: taiki-e/install-action@bb95e69b49e5ba728abc0e6d79646d350c0d9468 # nextest
       - name: Run tests
         run: cargo nextest run --workspace --exclude e2e --locked
 
@@ -175,7 +175,7 @@ jobs:
           shared-key: e2e
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install nextest
-        uses: taiki-e/install-action@d75f3433052800716ea4e9618494c31d16de4188 # nextest
+        uses: taiki-e/install-action@bb95e69b49e5ba728abc0e6d79646d350c0d9468 # nextest
       - name: Run end-to-end tests against Kafka in Docker
         env:
           KAFKA_IMAGE_TAG: ${{ matrix.kafka }}
@@ -256,7 +256,7 @@ jobs:
         with:
           toolchain: stable
       - name: Install cargo-audit
-        uses: taiki-e/install-action@cdd500fcb345d29dabc5617aab1edf24d5211116 # cargo-audit
+        uses: taiki-e/install-action@079104ed6fd218b24e5c27bd0b68b06901c350af # cargo-audit
       - name: Audit dependencies
         run: cargo audit
 
@@ -274,7 +274,7 @@ jobs:
         with:
           toolchain: stable
       - name: Install cargo-machete
-        uses: taiki-e/install-action@46f65da83a570756ecbba6e240811c7f7e065007 # cargo-machete
+        uses: taiki-e/install-action@1be8381d143f5b1fb7dfca98b1edc78923f15dfa # cargo-machete
       - name: Check unused dependencies
         run: cargo machete
 
@@ -305,9 +305,9 @@ jobs:
           shared-key: tests
           save-if: false
       - name: Install nextest
-        uses: taiki-e/install-action@d75f3433052800716ea4e9618494c31d16de4188 # nextest
+        uses: taiki-e/install-action@bb95e69b49e5ba728abc0e6d79646d350c0d9468 # nextest
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@789dd0541b00acfdfb88c8259fd793957cd7c8a7 # cargo-mutants
+        uses: taiki-e/install-action@f5e4f913648345a2d5ae0af459fe81a500a0435c # cargo-mutants
       - name: Run cargo-mutants on the pull request diff
         env:
           CARGO_INCREMENTAL: 1
