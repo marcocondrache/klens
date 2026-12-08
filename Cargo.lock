@@ -2199,7 +2199,7 @@ dependencies = [
  "moka",
  "openidconnect",
  "ouroboros",
- "pbkdf2 0.13.0",
+ "pbkdf2",
  "percent-encoding",
  "prost-reflect",
  "protox",
@@ -2231,9 +2231,9 @@ dependencies = [
 
 [[package]]
 name = "krafka"
-version = "0.31.1"
+version = "0.33.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9e2a0d607735a0297596b3207377a754d48a366f76711b440179326c641b511d"
+checksum = "1ce85bdbaea1f680436bc0bd83e30db56578654c29e1381a0f6ff0be7d6e0e34"
 dependencies = [
  "ahash",
  "arc-swap",
@@ -2243,15 +2243,15 @@ dependencies = [
  "flate2",
  "futures",
  "futures-core",
- "hmac 0.12.1",
+ "hmac 0.13.0",
  "lz4_flex",
  "parking_lot",
- "pbkdf2 0.12.2",
+ "pbkdf2",
  "rand 0.9.5",
  "regex-lite",
  "rustls",
  "ruzstd",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "snap",
  "socket2 0.5.10",
  "subtle",
@@ -2800,16 +2800,6 @@ name = "pathdiff"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df94ce210e5bc13cb6651479fa48d14f601d9858cfe0467f43ae157023b938d3"
-
-[[package]]
-name = "pbkdf2"
-version = "0.12.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f8ed6a7761f76e3b9f92dfb0a60a6a6477c61024b775147ff0973a02653abaf2"
-dependencies = [
- "digest 0.10.7",
- "hmac 0.12.1",
-]
 
 [[package]]
 name = "pbkdf2"
