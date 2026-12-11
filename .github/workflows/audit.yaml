@@ -24,7 +24,7 @@ jobs:
         with:
           toolchain: stable
       - name: Install cargo-audit
-        uses: taiki-e/install-action@33f42e9eaec87e8ba8590144ac6b35a40cc3307e # cargo-audit
+        uses: taiki-e/install-action@5895f91de4427fbdb0c92d07de0f1ab559c6bf47 # cargo-audit
       - name: Audit dependencies
         run: cargo audit
 
