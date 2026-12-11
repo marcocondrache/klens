@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.107.1](https://github.com/marcocondrache/klens/compare/v0.107.0...v0.107.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** update cookie, curve25519-dalek, and url to patched releases ([#769](https://github.com/marcocondrache/klens/issues/769)) ([a408171](https://github.com/marcocondrache/klens/commit/a40817175cdf64bb628ac6bf6d791d5be8415e2d))
+
 ## [0.107.0](https://github.com/marcocondrache/klens/compare/v0.106.0...v0.107.0) (2026-11-19)
 
 
