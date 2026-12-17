@@ -293,14 +293,14 @@ fn field_rules_reach_a_decoded_key_too() {
     assert_eq!(value_of(&key).expect("key")["customer"]["email"], "***");
 }
 
-fn header(name: &str, value: &'static str) -> (String, Option<Bytes>) {
-    (name.to_owned(), Some(Bytes::from_static(value.as_bytes())))
+fn header(name: &'static str, value: &'static str) -> (&'static str, Option<Bytes>) {
+    (name, Some(Bytes::from_static(value.as_bytes())))
 }
 
-fn header_values(headers: &[(String, Option<Bytes>)]) -> Vec<&[u8]> {
+fn header_values(headers: &Headers) -> Vec<&[u8]> {
     headers
         .iter()
-        .map(|(_, value)| value.as_deref().unwrap_or_default())
+        .map(|(_, value)| value.map(Bytes::as_ref).unwrap_or_default())
         .collect()
 }
 
@@ -317,11 +317,11 @@ fn configured_headers_are_masked_by_name_in_any_case() {
     .for_topic("orders")
     .expect("rule");
 
-    let mut headers = vec![
+    let mut headers = Headers::from_iter([
         header("x-user-id", "ada"),
         header("X-User-Id", "grace"),
         header("source", "checkout"),
-    ];
+    ]);
     obfuscator.obfuscate_headers(&mut headers);
 
     assert_eq!(
@@ -334,10 +334,10 @@ fn configured_headers_are_masked_by_name_in_any_case() {
 fn patterns_rewrite_header_values_too() {
     let obfuscator = logs().for_topic("app.logs").expect("rule");
 
-    let mut headers = vec![
+    let mut headers = Headers::from_iter([
         header("x-actor", "ada@example.com via sso"),
         header("trace", "t-1"),
-    ];
+    ]);
     obfuscator.obfuscate_headers(&mut headers);
 
     assert_eq!(header_values(&headers), [b"*** via sso".as_slice(), b"t-1"]);

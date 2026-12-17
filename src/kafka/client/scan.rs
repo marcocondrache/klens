@@ -16,24 +16,32 @@ use crate::kafka::model::{PartitionWindow, RawRecord, ScanConsumer};
 use super::pool::{ScanPool, assign};
 
 const MIN_FETCH_WAIT: Duration = Duration::from_millis(1);
+/// A scan reads offsets that already exist, so only the fetch krafka sends ahead
+/// from the log end ever waits, and the next window queues behind that one.
+const MAX_SCAN_FETCH_WAIT: Duration = Duration::from_millis(10);
+/// Kafka carries the size as an `i32`, and krafka refuses a larger one.
+const MAX_FETCH_BYTES: usize = i32::MAX as usize;
 const RETIRE_GRACE: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ReaderConfig {
     fetch_wait: Duration,
-    page_limit: i32,
-    fetch_max_bytes: i32,
+    page_limit: usize,
+    fetch_max_bytes: usize,
 }
 
 impl ReaderConfig {
+    pub(super) fn for_scans(tuning: &Tuning) -> Self {
+        Self::new(tuning, tuning.scan.poll_wait.min(MAX_SCAN_FETCH_WAIT))
+    }
+
     pub(super) fn new(tuning: &Tuning, fetch_wait: Duration) -> Self {
         Self {
             fetch_wait: fetch_wait.max(MIN_FETCH_WAIT),
-            page_limit: i32::try_from(tuning.records.max_limit.get()).unwrap_or(i32::MAX),
+            page_limit: tuning.records.max_limit.get(),
             // krafka's 50 MB default is wider than the frame the connection
             // now accepts, which would make a busy fetch unreadable.
-            fetch_max_bytes: i32::try_from(tuning.kafka.max_response_bytes() / 2)
-                .unwrap_or(i32::MAX),
+            fetch_max_bytes: (tuning.kafka.max_response_bytes() / 2).min(MAX_FETCH_BYTES),
         }
     }
 }
@@ -51,7 +59,7 @@ pub(super) fn reader(
         .auto_offset_reset(AutoOffsetReset::Earliest)
         .fetch_max_wait(config.fetch_wait)
         .max_poll_records(config.page_limit)
-        .max_buffered_records(config.page_limit.saturating_mul(2))
+        .max_buffered_records(Some(config.page_limit.saturating_mul(2)))
         .fetch_max_bytes(config.fetch_max_bytes)
         .initial_offsets(
             start

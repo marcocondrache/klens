@@ -6,6 +6,7 @@ use foldhash::{HashMap, HashMapExt, HashSet, HashSetExt};
 
 use async_trait::async_trait;
 use bytes::Bytes;
+use krafka::Headers;
 use tokio::time::{Instant, timeout_at};
 
 use crate::kafka::error::{KafkaError, QueryError};
@@ -32,7 +33,7 @@ pub struct RawRecord {
     pub timestamp: i64,
     pub key: Option<Bytes>,
     pub value: Option<Bytes>,
-    pub headers: Vec<(String, Option<Bytes>)>,
+    pub headers: Headers,
 }
 
 impl RawRecord {

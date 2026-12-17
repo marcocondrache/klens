@@ -5,6 +5,7 @@ use std::sync::Arc;
 use bytes::Bytes;
 use foldhash::{HashMap, HashMapExt};
 use hmac::{Hmac, KeyInit, Mac};
+use krafka::Headers;
 use regex::{Captures, Regex};
 use sha2::Sha256;
 
@@ -110,21 +111,23 @@ impl TopicObfuscator {
             || self.value.is_some()
     }
 
-    pub fn obfuscate_headers(&self, headers: &mut [(String, Option<Bytes>)]) {
+    pub fn obfuscate_headers(&self, headers: &mut Headers) {
         if self.headers.is_empty() && self.patterns.is_empty() {
             return;
         }
 
-        for (name, value) in headers.iter_mut() {
-            if self.masks_header(name) {
-                *value = Some(Bytes::from_static(MASK.as_bytes()));
-            } else if let Some(rewritten) = value
-                .as_deref()
-                .and_then(|bytes| self.rewrite_header(bytes))
-            {
-                *value = Some(rewritten);
-            }
+        *headers = headers
+            .iter()
+            .map(|(name, value)| (name.to_owned(), self.obfuscate_header(name, value)))
+            .collect();
+    }
+
+    fn obfuscate_header(&self, name: &str, value: Option<&Bytes>) -> Option<Bytes> {
+        if self.masks_header(name) {
+            return Some(Bytes::from_static(MASK.as_bytes()));
         }
+
+        value.map(|bytes| self.rewrite_header(bytes).unwrap_or_else(|| bytes.clone()))
     }
 
     /// Kafka header names are case-sensitive bytes, but producers disagree on

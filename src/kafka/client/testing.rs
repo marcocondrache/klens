@@ -3,13 +3,16 @@ use std::ops::Deref;
 use futures::StreamExt as _;
 use futures::stream::FuturesUnordered;
 use krafka::producer::{Producer, Record};
-use krafka::testing::FakeBroker;
+use krafka::testing::{ApiKey, FakeBroker};
 
 use super::KafkaClient;
 use crate::config::{self, Tuning};
 use crate::kafka::error::KafkaError;
 use crate::kafka::registry::testing::FakeRegistry;
 use crate::testing::yaml;
+
+/// The id krafka gives a fake cluster's only broker.
+const NODE_ID: i32 = 0;
 
 pub struct Broker(FakeBroker);
 
@@ -30,6 +33,11 @@ impl Broker {
             self.0.create_topic(name, partitions),
             "topic {name} already exists"
         );
+    }
+
+    /// Hides `api` from clients that connect afterwards.
+    pub fn withdraw(&self, api: ApiKey) {
+        self.0.set_node_api_versions(NODE_ID, api, None);
     }
 
     pub async fn produce(&self, topic: &str, count: usize) {

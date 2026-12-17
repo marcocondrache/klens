@@ -51,11 +51,14 @@ impl DecodedRecord {
         let headers = self
             .raw
             .headers
-            .into_iter()
+            .iter()
             .map(|(key, value)| {
-                let (value, verbatim) = header_text(value.as_deref());
+                let (value, verbatim) = header_text(value.map(Bytes::as_ref));
                 headers_verbatim &= verbatim;
-                RecordHeader { key, value }
+                RecordHeader {
+                    key: key.to_owned(),
+                    value,
+                }
             })
             .collect();
 

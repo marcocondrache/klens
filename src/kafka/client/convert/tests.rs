@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::num::{NonZeroU8, NonZeroU16};
 
+use krafka::Headers;
+
 use super::*;
 use crate::kafka::scan::RecordHeader;
 
@@ -96,7 +98,7 @@ fn a_new_record_keeps_a_null_value_null_and_sends_text_headers() {
     assert!(record.is_tombstone());
     assert_eq!(
         record.headers,
-        vec![("trace".to_owned(), Some(Bytes::from_static(b"abc")))]
+        Headers::from_iter([("trace", Some(Bytes::from_static(b"abc")))])
     );
 }
 
