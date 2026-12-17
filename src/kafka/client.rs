@@ -135,7 +135,7 @@ impl KafkaClient {
             consume_timeout: tuning.kafka.consume_timeout,
             scan_poll_wait: tuning.scan.poll_wait,
             scan_tuning: tuning.scan,
-            scan_reader: ReaderConfig::new(tuning, tuning.scan.poll_wait),
+            scan_reader: ReaderConfig::for_scans(tuning),
             tail_reader: ReaderConfig::new(tuning, tuning.tail.poll_wait),
             connector: Connector::new(name, cluster, &tuning.kafka),
             link: OnceCell::new(),
@@ -518,7 +518,7 @@ impl ClusterSession for KafkaClient {
             .create_topics([topic.to_krafka()?], CreateTopicsOptions::default())
             .await?
             .into_values()
-            .try_for_each(refused)
+            .try_for_each(|created| refused(created).map(drop))
     }
 
     async fn delete_topic(&self, topic: &str) -> Result<(), KafkaError> {

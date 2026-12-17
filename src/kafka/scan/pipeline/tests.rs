@@ -2,6 +2,7 @@ use std::sync::Mutex;
 use std::thread::{self, ThreadId};
 
 use async_trait::async_trait;
+use krafka::Headers;
 use tracing::{Instrument, Level};
 
 use super::*;
@@ -40,7 +41,7 @@ async fn payloads_decode_off_the_runtime_thread_under_the_callers_span() {
             timestamp: 0,
             key: None,
             value: Some(framed(7, "{}")),
-            headers: Vec::new(),
+            headers: Headers::new(),
         };
         let mut batch = RecordBatch::new(1, RecordOrder::Newest, CursorDirection::Forward);
 
@@ -73,7 +74,7 @@ fn verbatim(value: Option<&'static [u8]>) -> bool {
             timestamp: 0,
             key: None,
             value: None,
-            headers: vec![("trace".to_owned(), value.map(Bytes::from_static))],
+            headers: Headers::from_iter([("trace", value.map(Bytes::from_static))]),
         },
         key: None,
         value: None,

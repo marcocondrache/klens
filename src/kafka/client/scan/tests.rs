@@ -125,6 +125,29 @@ async fn a_waiting_fetch_does_not_hold_up_admin_calls() {
 }
 
 #[tokio::test]
+async fn a_window_after_the_log_end_does_not_wait_for_new_records() {
+    let broker = Broker::orders(4).await;
+    let mut tuning = Tuning::default();
+    tuning.scan.poll_wait = Duration::from_secs(30);
+    let client = broker.client_with(&tuning).await;
+    let link = client.link().await.unwrap();
+    let scan = link
+        .scans
+        .acquire("orders", &[window(0, 2, 4)])
+        .await
+        .unwrap();
+    assert_eq!(read(&scan, window(0, 2, 4)).await, vec![2, 3]);
+
+    scan.reassign(&[window(0, 0, 2)]).await.unwrap();
+
+    assert_eq!(
+        read(&scan, window(0, 0, 2)).await,
+        vec![0, 1],
+        "an older window must not queue behind the fetch waiting at the log end"
+    );
+}
+
+#[tokio::test]
 async fn a_consumer_that_failed_mid_page_is_closed_instead_of_pooled() {
     let broker = Broker::orders(2).await;
     let client = broker.client().await;

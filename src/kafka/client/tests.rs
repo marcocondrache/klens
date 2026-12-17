@@ -153,6 +153,15 @@ async fn broker_io_is_bounded_by_the_configured_request_timeout() {
 #[tokio::test]
 async fn a_broker_that_does_not_serve_an_admin_api_fails_that_call() {
     let broker = Broker::start().await;
+    for api in [
+        ApiKey::ListGroups,
+        ApiKey::DescribeConfigs,
+        ApiKey::DescribeLogDirs,
+        ApiKey::DescribeClientQuotas,
+        ApiKey::DescribeUserScramCredentials,
+    ] {
+        broker.withdraw(api);
+    }
     let client = broker.client().await;
     client.metadata().await.expect("metadata");
 
