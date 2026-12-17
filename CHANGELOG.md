@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.107.1](https://github.com/marcocondrache/klens/compare/v0.107.0...v0.107.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** update cookie, curve25519-dalek, and url to patched releases ([#769](https://github.com/marcocondrache/klens/issues/769)) ([a408171](https://github.com/marcocondrache/klens/commit/a40817175cdf64bb628ac6bf6d791d5be8415e2d))
+* **deps:** update dependency @paper-design/shaders-react to v0.0.84 ([#774](https://github.com/marcocondrache/klens/issues/774)) ([7bff09c](https://github.com/marcocondrache/klens/commit/7bff09c05236abfd3b3e1ffd3f13c0b981878f2e))
+* **deps:** update dependency fumadocs-mdx to v15.6.6 ([#735](https://github.com/marcocondrache/klens/issues/735)) ([619e75b](https://github.com/marcocondrache/klens/commit/619e75b447cae94911e3594f93629926efda2215))
+* **deps:** update rust crate krafka to 0.37.0 ([#739](https://github.com/marcocondrache/klens/issues/739)) ([65f9650](https://github.com/marcocondrache/klens/commit/65f9650d7936ceaf78ed0ce9136621fda8479675))
+* **deps:** update rust crate rmcp to v3.15.0 ([#737](https://github.com/marcocondrache/klens/issues/737)) ([34077ae](https://github.com/marcocondrache/klens/commit/34077ae72c0162e85226d36796e971caa204612e))
+* **deps:** update ui-sdk monorepo to v0.1.0-beta.25 ([#779](https://github.com/marcocondrache/klens/issues/779)) ([0009b15](https://github.com/marcocondrache/klens/commit/0009b15acbc67dfab77ac6915cf212fc70f358d2))
+
 ## [0.107.0](https://github.com/marcocondrache/klens/compare/v0.106.0...v0.107.0) (2026-11-19)
 
 
