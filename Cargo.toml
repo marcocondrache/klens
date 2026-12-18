@@ -21,7 +21,7 @@ ui = ["dep:memory-serve"]
 [dependencies]
 aho-corasick = "1.1"
 anyhow = "1"
-apache-avro = "0.22"
+apache-avro = "0.23"
 arc-swap = "1.9.2"
 async-trait = "0.1"
 axum = { version = "0.8", default-features = false, features = [
